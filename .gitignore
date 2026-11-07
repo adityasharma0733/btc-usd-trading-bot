@@ -1,0 +1,50 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Private runtime data
+trading_bot/execution/runtime_state.json
+
+# Logs
+*.log
+
+# IDE and OS
+.idea/
+.DS_Store
+
+# Manual exchange operations - review separately
+trading_bot/execution/debug_cancel.py
+trading_bot/execution/test_demo_bracket.py
+trading_bot/execution/test_demo_close.py
+trading_bot/data/test_delta_demo.py
+trading_bot/data/test_delta_demo_order.py
+trading_bot/data/test_delta_demo_account.py
+trading_bot/data/close_delta_demo_order.py
+trading_bot/data/data/test_delta_demo_order.py
+
+# Historical research snapshots
+trading_bot/backtesting/archive/
+trading_bot/backtesting/backtester_before_*.py
+trading_bot/backtesting/*backup*.py
+
+# Market datasets - exclude pending redistribution review
+trading_bot/data/*.csv
+
+# Generated backtest outputs
+trading_bot/backtesting/results/
+
+trading_bot/backtesting/archive/
+trading_bot/backtesting/backtester_before_*.py
+trading_bot/backtesting/*backup*.py
+trading_bot/data/*.csv
+trading_bot/backtesting/results/
