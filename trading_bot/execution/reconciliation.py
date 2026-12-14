@@ -87,36 +87,49 @@ class Reconciliation:
     def check(self, product_id):
         """
         Read the exchange state and classify it.
-
         This method is read-only.
-        It does not create, modify, or cancel orders.
         """
 
-        position_response = self.executor.get_position(
-            product_id
-        )
+        position_response = self.executor.get_position(product_id)
 
-        position = position_response.get(
-            "result",
-            {}
-        )
+        if (
+            not isinstance(position_response, dict)
+            or position_response.get("success") is False
+            or not isinstance(position_response.get("result"), dict)
+        ):
+            return {
+                "state": "EXCHANGE_API_ERROR",
+                "position": None,
+                "open_orders": None,
+            }
 
-        size = int(
-            position.get("size", 0)
-        )
+        position = position_response["result"]
 
-        entry_price = position.get(
-            "entry_price"
-        )
+        try:
+            size = int(position.get("size", 0))
+        except (TypeError, ValueError, OverflowError):
+            return {
+                "state": "EXCHANGE_API_ERROR",
+                "position": None,
+                "open_orders": None,
+            }
 
-        orders_response = self.executor.get_open_orders(
-            product_id
-        )
+        entry_price = position.get("entry_price")
 
-        orders = orders_response.get(
-            "result",
-            []
-        )
+        orders_response = self.executor.get_open_orders(product_id)
+
+        if (
+            not isinstance(orders_response, dict)
+            or orders_response.get("success") is False
+            or not isinstance(orders_response.get("result"), list)
+        ):
+            return {
+                "state": "EXCHANGE_API_ERROR",
+                "position": {"size": size, "entry_price": entry_price},
+                "open_orders": None,
+            }
+
+        orders = orders_response["result"]
 
         if size == 0 and len(orders) == 0:
             state = "FLAT_CLEAN"
@@ -128,11 +141,7 @@ class Reconciliation:
             state = "POSITION_UNPROTECTED"
 
         else:
-            position_state = (
-                "LONG"
-                if size > 0
-                else "SHORT"
-            )
+            position_state = "LONG" if size > 0 else "SHORT"
 
             valid_protective_orders = [
                 order
@@ -146,17 +155,13 @@ class Reconciliation:
             ]
 
             stop_orders = [
-                order
-                for order in valid_protective_orders
-                if order.get("stop_order_type")
-                == "stop_loss_order"
+                order for order in valid_protective_orders
+                if order.get("stop_order_type") == "stop_loss_order"
             ]
 
             target_orders = [
-                order
-                for order in valid_protective_orders
-                if order.get("stop_order_type")
-                == "take_profit_order"
+                order for order in valid_protective_orders
+                if order.get("stop_order_type") == "take_profit_order"
             ]
 
             if (
@@ -168,10 +173,7 @@ class Reconciliation:
 
             elif (
                 len(orders) == 1
-                and (
-                    len(stop_orders) == 1
-                    or len(target_orders) == 1
-                )
+                and (len(stop_orders) == 1 or len(target_orders) == 1)
             ):
                 state = "POSITION_PARTIALLY_PROTECTED"
 

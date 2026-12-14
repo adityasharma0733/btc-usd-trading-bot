@@ -1,6 +1,12 @@
+from trading_bot.execution.daily_tracker import DailyTracker
+from trading_bot.risk.margin import (
+    check_daily_loss_limit,
+    check_position_exposure,
+)
 from trading_bot.execution.execution_state_machine import (
     ExecutionStateMachine,
 )
+
 
 
 class ExecutionManager:
@@ -19,6 +25,8 @@ class ExecutionManager:
         self.state_machine = (
             ExecutionStateMachine()
         )
+        self.daily_tracker = DailyTracker()
+
     def validate_trade_plan(
         self,
         product_id,
@@ -68,6 +76,17 @@ class ExecutionManager:
                 "success": False,
                 "reason": "INVALID_PROTECTIVE_PRICES",
                 "error": str(exc),
+            }
+
+        # CHECK DAILY LOSS LIMIT
+        daily_pnl = self.daily_tracker.get_daily_realized_pnl()
+        # Assume from config
+        from trading_bot.config.strategy_config import DAILY_LOSS_LIMIT_USD
+        if check_daily_loss_limit(daily_pnl, DAILY_LOSS_LIMIT_USD):
+            return {
+                "success": False,
+                "reason": "DAILY_LOSS_LIMIT_BREACHED",
+                "realized_pnl_today": daily_pnl,
             }
 
         return {

@@ -89,8 +89,12 @@ USE_FUNDING = False
 NO_TRADE_HOURS = ()
 
 
+TRAIN_RATIO = 0.70
+
 # ============================================================
-# DATA SPLIT
+# NEW RISK LIMITS
 # ============================================================
 
-TRAIN_RATIO = 0.70
+DAILY_LOSS_LIMIT_USD = 100.0
+
+MAX_LOCKED_PER_POSITION_USD = 500.0
